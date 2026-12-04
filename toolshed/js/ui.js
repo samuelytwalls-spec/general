@@ -47,8 +47,11 @@ export function readDataURL(file) {
 export function loadImage(src) {
   return new Promise((res, rej) => {
     const img = new Image();
-    img.onload = () => res(img); img.onerror = () => rej(new Error('Could not decode image'));
-    img.src = src instanceof Blob ? URL.createObjectURL(src) : src;
+    const url = src instanceof Blob ? URL.createObjectURL(src) : null;
+    // The decoded image stays usable for drawing after its object URL is revoked.
+    const done = () => { if (url) URL.revokeObjectURL(url); };
+    img.onload = () => { done(); res(img); }; img.onerror = () => { done(); rej(new Error('Could not decode image')); };
+    img.src = url || src;
   });
 }
 export function canvasToBlob(canvas, type = 'image/png', quality) {
