@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Toolshed — private browser tools</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <a class="brand" href="#/"><img src="icon.svg" alt="" width="24" height="24"> Toolshed</a>
+    <nav class="nav-main">
+      <a href="#/" data-nav="home">Home</a>
+      <a href="#/recent" data-nav="recent">Recent</a>
+      <a href="#/favorites" data-nav="favorites">Favorites</a>
+    </nav>
+    <div class="nav-label">Categories</div>
+    <nav class="nav-cats" id="nav-cats"></nav>
+    <nav class="nav-foot">
+      <a href="#/about">About &amp; privacy</a>
+      <a href="#/settings">Settings</a>
+    </nav>
+  </aside>
+  <div class="main">
+    <header class="topbar">
+      <button class="icon-btn menu-btn" id="menu-btn" aria-label="Menu">☰</button>
+      <button class="search-trigger" id="search-trigger"><span>Search tools…</span><kbd>Ctrl K</kbd></button>
+      <button class="icon-btn" id="theme-btn" aria-label="Toggle theme" title="Toggle theme">◐</button>
+    </header>
+    <main id="view" tabindex="-1"></main>
+  </div>
+</div>
+<dialog id="palette" class="palette">
+  <input id="palette-input" type="search" placeholder="Search tools…" autocomplete="off" aria-label="Search tools">
+  <ul id="palette-list" role="listbox"></ul>
+</dialog>
+<div id="toasts" aria-live="polite"></div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

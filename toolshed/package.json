@@ -1,0 +1,14 @@
+{
+  "name": "toolshed",
+  "version": "0.1.0",
+  "description": "Open-source, local-first browser tools. Nothing is uploaded.",
+  "license": "Apache-2.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node scripts/serve.mjs 8080",
+    "test": "node scripts/test.mjs",
+    "test:unit": "node scripts/test.mjs --unit",
+    "test:smoke": "node scripts/test.mjs --smoke"
+  }
+}
