@@ -59,10 +59,14 @@ function homeView() {
   homeDrop = suggest;
   const favs = store.favs().map(id => toolById.get(id)).filter(Boolean);
   const popular = ['image-convert', 'image-resize', 'pdf-merge', 'json-format', 'password', 'qr-code', 'word-count', 'diff', 'regex', 'uuid', 'base64', 'zip-create'].map(id => toolById.get(id)).filter(Boolean);
-  view.replaceChildren(zone, results,
-    favs.length ? [h('h2', {}, 'Your favorites'), grid(favs)] : '',
-    popular.length ? [h('h2', {}, 'Popular'), grid(popular)] : '',
-    ...categories.map(c => [h('h2', {}, h('a', { href: `#/c/${c.id}`, style: 'color:inherit' }, c.name), ' ', h('small', { class: 'muted' }, c.tools.length)), grid(c.tools.slice(0, 4).map(t => toolById.get(t.id)))]).flat());
+  view.replaceChildren(...[zone, results,
+    favs.length ? [h('h2', {}, 'Your favorites'), grid(favs)] : [],
+    popular.length ? [h('h2', {}, 'Popular'), grid(popular)] : [],
+    categories.filter(c => c.tools.length).map(c => [
+      h('h2', {}, h('a', { href: `#/c/${c.id}`, style: 'color:inherit' }, c.name), ' ', h('small', { class: 'muted' }, c.tools.length)),
+      grid(c.tools.slice(0, 4).map(t => toolById.get(t.id))),
+      c.tools.length > 4 ? h('p', {}, h('a', { href: `#/c/${c.id}` }, `All ${c.tools.length} ${c.name.toLowerCase()} tools →`)) : []]),
+  ].flat(Infinity));
 }
 let homeDrop = null;
 

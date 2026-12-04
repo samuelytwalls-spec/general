@@ -50,6 +50,35 @@ if (runSmoke) {
     Object.assign(checks, (await import(pathToFileURL(join(root, 'tests/smoke', f)))).default);
   const dupes = ids.map(x => x[0]).filter((id, i, a) => a.indexOf(id) !== i);
   if (dupes.length) { console.log('FAIL duplicate tool ids: ' + dupes.join(', ')); failures++; }
+  // App shell checks: search palette, favorites, paste suggestions.
+  if (!only) {
+    const appChecks = {
+      async palette() {
+        await page.goto(base + '#/'); await page.keyboard.press('Control+k');
+        await page.fill('#palette-input', 'b64');
+        if (!(await page.locator('#palette-list li').first().innerText()).includes('Base64')) throw new Error('search for "b64" did not list Base64 first');
+        await page.keyboard.press('Enter'); await page.waitForFunction(() => location.hash === '#/t/base64');
+      },
+      async favorites() {
+        await page.goto(base + '#/t/base64'); await page.click('.tool-head .star');
+        await page.goto(base + '#/favorites'); await page.waitForSelector('.card');
+        if (!(await page.locator('.card').first().innerText()).includes('Base64')) throw new Error('favorite not listed');
+        await page.click('.card .star'); await page.evaluate(() => localStorage.clear());
+      },
+      async pasteSuggests() {
+        await page.goto(base + '#/'); await page.waitForSelector('.drop');
+        await page.evaluate(() => { const d = new DataTransfer(); d.setData('text/plain', 'hello world'); window.dispatchEvent(new ClipboardEvent('paste', { clipboardData: d })); });
+        await page.waitForSelector('h2:has-text("Tools for pasted text")');
+      },
+    };
+    const bar = progress(Object.keys(appChecks).length, 'app  ');
+    for (const [name, fn] of Object.entries(appChecks)) {
+      errors.length = 0;
+      try { await fn(); if (errors.length) throw new Error(errors.join('\n')); } catch (e) { console.log(`\nFAIL app ${name}: ${e.message}`); failures++; }
+      bar.tick(name);
+    }
+    bar.done();
+  }
   const list = ids.filter(([id, cat]) => !only || id === only || cat === only);
   const bar = progress(list.length, 'smoke');
   const fails = [];
