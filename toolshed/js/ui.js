@@ -90,6 +90,7 @@ export function optionControls(specs, onChange) {
       input = h('input', { type: s.type || 'text', value: s.value ?? '', min: s.min, max: s.max, step: s.step, placeholder: s.placeholder, style: s.width ? `width:${s.width}` : null });
     }
     inputs[s.id] = input;
+    input.setAttribute('aria-label', s.label); // exact accessible name (a select's options would otherwise join it)
     input.addEventListener('input', () => onChange?.());
     input.addEventListener('change', () => onChange?.());
     return field(s.label, input);
