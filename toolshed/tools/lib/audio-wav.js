@@ -77,17 +77,6 @@ export function normalize(channels, peak = 1) {
   return channels;
 }
 
-/** Up/down-mix to `count` channels (1 = average of all, 2 = mono duplicated or first two). */
-export function remixChannels(channels, count) {
-  if (count === channels.length) return channels;
-  if (count === 1) {
-    const out = new Float32Array(channels[0].length);
-    for (const ch of channels) for (let i = 0; i < ch.length; i++) out[i] += ch[i] / channels.length;
-    return [out];
-  }
-  return Array.from({ length: count }, (_, c) => channels[Math.min(c, channels.length - 1)]);
-}
-
 /** Min/max pairs for drawing a waveform with `buckets` columns. */
 export function peaks(samples, buckets) {
   const out = [];

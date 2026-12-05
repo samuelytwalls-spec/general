@@ -1,4 +1,5 @@
-// Word list for passphrases: common, inoffensive lowercase English words, authored for Toolshed.
+// Word list for passphrases: common, inoffensive lowercase English words.
+// Much of it is derived from the BIP-0039 English word list (MIT); see licenses/BIP39-wordlist-MIT.txt.
 // Each word adds log2(WORDS.length) bits of entropy when picked uniformly at random.
 
 export const WORDS = `

@@ -1,6 +1,6 @@
 // Tools for the 'text' category.
 import { h, textTool, optionControls, panel, row, btn, copyText, kvTable, download } from '../js/ui.js';
-import { textStats, formatDuration, convertCase, CASES, lineOp, LINE_OPS, findReplace, slugify, extract, EXTRACT_TYPES, cleanWhitespace, reverseChars, reverseWords, reverseLines, repeatText, wrapText } from './lib/text-tools.js';
+import { textStats, formatDuration, convertCase, CASES, lineOp, LINE_OPS, findReplace, escapeRegExp, slugify, extract, EXTRACT_TYPES, cleanWhitespace, reverseChars, reverseWords, reverseLines, repeatText, wrapText } from './lib/text-tools.js';
 import { renderMarkdown, htmlDocument } from './lib/markdown.js';
 import { lorem } from './lib/lorem.js';
 
@@ -74,13 +74,37 @@ export default [
           { id: 'word', label: 'Whole word', type: 'checkbox' },
           { id: 'all', label: 'Replace all', type: 'checkbox', value: true },
         ],
-        transform(s, o) {
+        async transform(s, o) {
           info.textContent = '';
-          const r = findReplace(s, o.find, o.replace, { regex: o.regex, caseSensitive: o.cs, wholeWord: o.word, all: o.all });
+          const args = [s, o.find, o.replace, { regex: o.regex, caseSensitive: o.cs, wholeWord: o.word, all: o.all }];
+          // A user-written pattern can backtrack catastrophically, so regex mode runs in a worker that is
+          // stopped after 2 seconds. Plain text is escaped and cannot, so it runs here.
+          const r = o.regex && o.find ? await inWorker(args) : findReplace(...args);
           info.textContent = o.find ? plural(r.count, 'match') : '';
           return r.output;
         },
       });
+      let worker = null, pending = null;
+      const workerUrl = URL.createObjectURL(new Blob([
+        `const escapeRegExp = ${escapeRegExp.toString()};\nconst findReplace = ${findReplace.toString()};\n` +
+        'onmessage = e => { try { postMessage({ ok: true, r: findReplace(...e.data) }); } catch (x) { postMessage({ ok: false, error: x.message }); } };'],
+        { type: 'text/javascript' }));
+      function inWorker(args) {
+        if (pending) { pending.reject(new Error('')); clearTimeout(pending.timer); worker.terminate(); worker = null; }
+        if (!worker) worker = new Worker(workerUrl);
+        return new Promise((resolve, reject) => {
+          const p = pending = { reject, timer: setTimeout(() => {
+            worker.terminate(); worker = null; pending = null;
+            reject(new Error('Stopped after 2 seconds: the pattern is too slow on this text (catastrophic backtracking, e.g. nested quantifiers like (a+)+).'));
+          }, 2000) };
+          worker.onmessage = ({ data }) => {
+            if (pending !== p) return;
+            clearTimeout(p.timer); pending = null;
+            data.ok ? resolve(data.r) : reject(new Error(data.error));
+          };
+          worker.postMessage(args);
+        });
+      }
       el.append(info);
     },
   },

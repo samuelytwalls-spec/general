@@ -46,7 +46,17 @@ export default {
     assert.equal(await page.locator('[aria-label="Match count"]').innerText(), '1 match');
     await label(page, 'Regular expression').check();
     await label(page, 'Find').fill('(');
-    assert.match(await page.locator('.tool-body .err').innerText(), /Invalid regular expression/);
+    await page.waitForFunction(() => /Invalid regular expression/.test(document.querySelector('.tool-body .err').textContent));
+    // Regex mode runs in a worker: capture groups work, and a catastrophic pattern is stopped instead of freezing the page.
+    await label(page, 'Whole word').uncheck();
+    await page.fill(IN, 'john smith');
+    await label(page, 'Find').fill('(\\w+) (\\w+)');
+    await label(page, 'Replace with').fill('$2, $1');
+    await page.waitForFunction(OUT => document.querySelector(OUT).value === 'smith, john', OUT);
+    await page.fill(IN, 'a'.repeat(32) + '!');
+    await label(page, 'Find').fill('^(a+)+$');
+    await page.waitForFunction(() => /Stopped after 2 seconds/.test(document.querySelector('.tool-body .err').textContent), null, { timeout: 5000 });
+    assert.equal(await page.evaluate(() => 1 + 1), 2); // the page is still responsive
   },
   async markdown(page) {
     const src = page.locator('textarea[aria-label="Markdown source"]'), view = page.locator('[aria-label=Preview]');

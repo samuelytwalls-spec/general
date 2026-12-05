@@ -175,5 +175,6 @@ three-field tool contract. Adding a tool is one object in a category module.
 
 ## License
 
-Apache License 2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE). Vendored
-libraries keep their own licenses, in `vendor/`.
+Apache License 2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE). Third-party
+parts keep their own licenses: pdf-lib in `vendor/`, and the BIP-0039 word
+list used for passphrases in `licenses/`.

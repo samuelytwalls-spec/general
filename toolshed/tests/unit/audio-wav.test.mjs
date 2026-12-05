@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { encodeWav, parseWav, sliceChannels, applyFades, normalize, remixChannels, peaks, formatTime } from '../../tools/lib/audio-wav.js';
+import { encodeWav, parseWav, sliceChannels, applyFades, normalize, peaks, formatTime } from '../../tools/lib/audio-wav.js';
 
 test('16-bit stereo WAV header', () => {
   const l = Float32Array.from([0, 1, -1, 0.5]), r = Float32Array.from([0, -1, 2, -0.5]);
@@ -44,11 +44,7 @@ test('slice, fades and normalize', () => {
   assert.deepEqual([...normalize([new Float32Array(3)])[0]], [0, 0, 0]);
   assert.equal(sliceChannels(ch, 10, 2, 5)[0].length, 0);
 });
-test('remix and peaks', () => {
-  const [m] = remixChannels([Float32Array.from([1, 0]), Float32Array.from([0, 0])], 1);
-  assert.deepEqual([...m], [0.5, 0]);
-  const st = remixChannels([Float32Array.from([1])], 2);
-  assert.equal(st.length, 2); assert.equal(st[1][0], 1);
+test('peaks and time formatting', () => {
   assert.deepEqual(peaks(Float32Array.from([0.125, -0.5, 0.75, -0.25]), 2), [[-0.5, 0.125], [-0.25, 0.75]]);
   assert.equal(formatTime(75.5), '1:15.500');
 });
