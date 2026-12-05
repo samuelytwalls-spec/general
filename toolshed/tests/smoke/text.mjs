@@ -61,7 +61,8 @@ export default {
   async markdown(page) {
     const src = page.locator('textarea[aria-label="Markdown source"]'), view = page.locator('[aria-label=Preview]');
     await src.fill('# Hi\n\n<img src=x onerror="document.title=1">\n\n**bold** [ok](https://example.com) [bad](javascript:alert(1))\n\n- [x] done');
-    assert.equal(await view.locator('h1').innerText(), 'Hi');
+    // The preview re-renders 120 ms after typing stops.
+    await page.waitForFunction(() => document.querySelector('[aria-label=Preview] h1')?.textContent === 'Hi');
     assert.equal(await view.locator('strong').innerText(), 'bold');
     assert.equal(await view.locator('img').count(), 0);
     assert.match(await view.innerText(), /<img src=x onerror=/);
