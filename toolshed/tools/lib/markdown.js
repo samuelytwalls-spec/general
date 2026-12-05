@@ -28,13 +28,25 @@ export function safeSrc(url) {
 const isWs = c => c === undefined || /\s/.test(c);
 const isPunct = c => c !== undefined && /[\p{P}\p{S}]/u.test(c);
 
+// Per-string caches keep inline parsing linear on hostile input (thousands of unmatched [ or `).
+// One entry per inline string; cleared at the start of each render.
+const caches = new Map();
+function cacheOf(s) {
+  let c = caches.get(s);
+  if (!c) caches.set(s, c = { noCloser: new Map(), pairs: null });
+  return c;
+}
+
 function codeSpan(s, i) {
+  const { noCloser } = cacheOf(s);
   let n = 0;
   while (s[i + n] === '`') n++;
+  // A run of n backticks with no closing run after position p has none after any later position either.
+  if (noCloser.has(n) && i >= noCloser.get(n)) return { n, end: -1 };
   let j = i + n;
   for (;;) {
     const k = s.indexOf('`', j);
-    if (k < 0) return { n, end: -1 };
+    if (k < 0) { if (!(noCloser.get(n) <= i)) noCloser.set(n, i); return { n, end: -1 }; }
     let m = 0;
     while (s[k + m] === '`') m++;
     if (m === n) {
@@ -46,16 +58,21 @@ function codeSpan(s, i) {
   }
 }
 
+// Matching ] for the [ at i, or -1. All pairs of a string are found in one pass and cached.
 function findBracket(s, i) {
-  let depth = 0;
-  for (let j = i; j < s.length; j++) {
-    const c = s[j];
-    if (c === '\\') j++;
-    else if (c === '`') { const r = codeSpan(s, j); j = (r.end < 0 ? j + r.n : r.end) - 1; }
-    else if (c === '[') depth++;
-    else if (c === ']' && --depth === 0) return j;
+  const c = cacheOf(s);
+  if (!c.pairs) {
+    const pairs = c.pairs = new Map();
+    const open = [];
+    for (let j = 0; j < s.length; j++) {
+      const ch = s[j];
+      if (ch === '\\') j++;
+      else if (ch === '`') { const r = codeSpan(s, j); j = (r.end < 0 ? j + r.n : r.end) - 1; }
+      else if (ch === '[') open.push(j);
+      else if (ch === ']' && open.length) pairs.set(open.pop(), j);
+    }
   }
-  return -1;
+  return c.pairs.get(i) ?? -1;
 }
 
 // Parse "(destination "title")" starting at s[i] === '('.
@@ -338,6 +355,7 @@ function blocks(L, tight = false) {
 
 /** Render Markdown source to a safe HTML fragment. */
 export function renderMarkdown(src) {
+  caches.clear();
   const L = String(src).replace(/\r\n?/g, '\n').replace(/\u0000/g, '�').split('\n')
     .map(l => l.replace(/^[ \t]+/, ws => { let n = 0; for (const c of ws) n = c === '\t' ? n + 4 - n % 4 : n + 1; return ' '.repeat(n); }));
   return blocks(L);

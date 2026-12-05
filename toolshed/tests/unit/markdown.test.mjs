@@ -76,3 +76,12 @@ test('standalone document escapes the title', () => {
   assert.match(d, /^<!DOCTYPE html>/);
   assert.match(d, /<title>&lt;t&gt;<\/title>/);
 });
+
+test('hostile inline input renders in linear time', () => {
+  // These took 1-90 s each when brackets and code spans were rescanned from every opening character.
+  for (const src of ['['.repeat(64000), '[`'.repeat(20000), '[x [y] `z`](u) '.repeat(16000)]) {
+    const t = performance.now();
+    md(src);
+    assert.ok(performance.now() - t < 1500, `took ${Math.round(performance.now() - t)} ms`);
+  }
+});

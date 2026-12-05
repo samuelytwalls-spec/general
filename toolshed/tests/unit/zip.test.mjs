@@ -79,3 +79,13 @@ test('clear errors for encrypted, unsupported, corrupt and non-ZIP input', async
   const z64 = new Uint8Array(zip); new DataView(z64.buffer).setUint16(z64.length - 22 + 10, 0xFFFF, true);
   assert.throws(() => readZip(z64), /ZIP64 archives are not supported/);
 });
+
+test('stops an entry that expands beyond its declared size (zip bomb)', async () => {
+  const big = new Uint8Array(8 * 1024 * 1024); // 8 MB of zeros deflates to a few KB
+  const zip = await createZip([{ name: 'bomb.bin', data: big }], { method: 'deflate' });
+  const [e] = readZip(zip);
+  // Lie about the size, as a bomb does: the real data is far larger than declared.
+  await assert.rejects(extractEntry(zip, { ...e, size: 1024 }), /expands beyond its declared size/);
+  await assert.rejects(extractEntry(zip, { ...e, size: 2 ** 31 }), /too large to extract/);
+  assert.equal((await extractEntry(zip, e)).length, big.length);
+});

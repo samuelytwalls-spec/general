@@ -26,6 +26,22 @@ async function pipe(bytes, stream) {
 export const deflateRaw = bytes => pipe(bytes, new CompressionStream('deflate-raw'));
 export const inflateRaw = bytes => pipe(bytes, new DecompressionStream('deflate-raw'));
 
+/** Largest entry extractEntry will unpack, to keep a hostile archive from exhausting memory. */
+export const MAX_ENTRY_SIZE = 1024 * 1024 * 1024;
+
+/** Inflate, but stop as soon as the output would exceed `limit` bytes (zip bomb guard). */
+export async function inflateRawLimited(bytes, limit) {
+  const reader = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader();
+  const out = new Uint8Array(limit);
+  let n = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) return out.subarray(0, n);
+    if (n + value.length > limit) { reader.cancel().catch(() => {}); throw new RangeError('larger than declared'); }
+    out.set(value, n); n += value.length;
+  }
+}
+
 const METHODS = { 0: 'stored', 1: 'shrunk', 6: 'imploded', 8: 'deflate', 9: 'deflate64', 12: 'bzip2', 14: 'LZMA', 93: 'zstd', 95: 'xz', 98: 'PPMd', 99: 'AES encryption' };
 export const methodName = m => METHODS[m] || `method ${m}`;
 
@@ -150,9 +166,13 @@ export async function extractEntry(bytes, entry) {
   const start = p + 30 + dv.getUint16(p + 26, true) + dv.getUint16(p + 28, true);
   if (start + entry.compressedSize > u8.length) throw new Error(`${entry.name}: data is truncated`);
   const raw = u8.subarray(start, start + entry.compressedSize);
+  if (entry.size > MAX_ENTRY_SIZE) throw new Error(`${entry.name}: too large to extract in the browser (over 1 GB)`);
   let data;
-  try { data = entry.method === 8 ? await inflateRaw(raw) : raw.slice(); }
-  catch { throw new Error(`${entry.name}: compressed data is corrupt`); }
+  try { data = entry.method === 8 ? await inflateRawLimited(raw, entry.size) : raw.slice(); }
+  catch (e) {
+    if (e instanceof RangeError) throw new Error(`${entry.name}: expands beyond its declared size, so it was not extracted (possible zip bomb)`);
+    throw new Error(`${entry.name}: compressed data is corrupt`);
+  }
   if (data.length !== entry.size || crc32(data) !== entry.crc) throw new Error(`${entry.name}: CRC or size check failed, the data is corrupt`);
   return data;
 }

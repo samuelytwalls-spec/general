@@ -122,7 +122,7 @@ export default [
         try { e.textContent = ''; html = renderMarkdown(src.value); view.innerHTML = html; } catch (x) { e.textContent = 'Could not render: ' + (x.message || x); }
       };
       const title = () => (/^ {0,3}#{1,6}[ \t]+(.+?)[ \t#]*$/m.exec(src.value)?.[1] || 'Document');
-      src.addEventListener('input', run);
+      let t = null; src.addEventListener('input', () => { clearTimeout(t); t = setTimeout(run, 120); });
       if (ctx?.file && !ctx.text) ctx.file.text().then(t => { src.value = t; run(); });
       el.append(h('style', {}, MD_CSS),
         panel(row(btn('Copy HTML', () => copyText(html)), btn('Download .html', () => download(htmlDocument(html, title()), 'document.html', 'text/html'), true))),
